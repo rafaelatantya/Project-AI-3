@@ -166,12 +166,12 @@ Wajib menyertakan **minimal 5 kasus uji** dengan *trace* inferensi lengkap, menc
 
 > Pembagian berikut adalah **peran utama**, bukan pemisahan tanggung jawab mutlak. Seluruh anggota wajib terlibat dalam peninjauan kode, laporan, dan presentasi serta mampu menjelaskan keseluruhan solusi secara individual.
 
-| Peran | Anggota | Fokus Tanggung Jawab |
-| :--- | :--- | :--- |
-| **Anggota A** | *(Isi Nama / NIM)* | Formulasi masalah, penyusunan skema klasifikasi & konteks etika, tinjauan metode, perancangan aturan & eksperimen. |
-| **Anggota B** | *(Isi Nama / NIM)* | Pengumpulan/persiapan data UCI Nursery, audit atribut, konversi data ke representasi fakta input, dokumentasi sumber data. |
-| **Anggota C** | *(Isi Nama / NIM)* | Implementasi mandiri Forward Chaining (+ opsional Backward Chaining), mekanisme resolusi konflik, pengujian fungsional, dan reproduksibilitas notebook. |
-| **Anggota D** | *(Isi Nama / NIM)* | Evaluasi (kebenaran inferensi, cakupan aturan, konsistensi), visualisasi *trace* & hasil, analisis kesalahan/keterbatasan, serta integrasi laporan & slide. |
+| **Peran** | **Anggota** | **NIM** | **Fokus Tanggung Jawab** |
+| :--- | :--- | :--- | :--- |
+| **Anggota A** | Azalia Noverizqy Aqila Pramono | M0403241123 | Formulasi masalah, penyusunan skema klasifikasi & konteks etika, tinjauan metode, perancangan aturan & eksperimen. |
+| **Anggota B** | Nadya Shafwah Rizalti | M0403241007 | Pengumpulan/persiapan data UCI Nursery, audit atribut, konversi data ke representasi fakta input, dokumentasi sumber data. |
+| **Anggota C** | Rafael Federico Atantya | M0403241108 | Implementasi mandiri Forward Chaining (+ opsional Backward Chaining), mekanisme resolusi konflik, pengujian fungsional, dan reproduksibilitas notebook. |
+| **Anggota D** | Ferdy Alfalah | M0403241097 | Evaluasi (kebenaran inferensi, cakupan aturan, konsistensi), visualisasi *trace* & hasil, analisis kesalahan/keterbatasan, serta integrasi laporan & slide. |
 
 ---
 
