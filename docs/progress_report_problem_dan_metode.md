@@ -4,7 +4,7 @@
 > **Program Studi Ilmu Komputer — IPB University**  
 > **Tahun Akademik:** 2026/2027  
 > **Topik:** Topik 3 — Sistem Pakar Berbasis Aturan dan Inferensi Logis (*CLO3 & CLO6*)  
-> **Kelompok:** *(Isi Nomor Kelompok & Nama/NIM 4 Anggota)*  
+> **Kelompok:** 17 
 > **Fokus Dokumen:** Pemahaman Masalah Mendalam (*Problem Understanding* & Audit Empiris Dataset), Sintesis Literatur Ilmiah, Pemilihan Metode Paling Efisien & Efektif, serta Rancangan Basis Pengetahuan & Eksperimen.
 
 ---
