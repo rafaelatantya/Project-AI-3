@@ -120,77 +120,79 @@ Mengubah pengetahuan domain sederhana menjadi fakta dan aturan, menerapkan infer
 ### 8 Atribut Input (Notasi Predikat `atribut(nilai)`)
 | Atribut | Nilai Valid di `nursery.data` | Dipakai di Aturan `R1`–`R15`? |
 | :--- | :--- | :---: |
-| `parents` | `usual`, `pretentious`, `great_pret` | Tidak (mitigasi bias sosial-pekerjaan) |
+| `parents` | `usual`, `pretentious`, `great_pret` | Tidak (dikecualikan di Tree B untuk mitigasi bias sosial-pekerjaan) |
 | `has_nurs` | `proper`, `less_proper`, `improper`, `critical`, `very_crit` | Ya (`R4`, `R5`) |
-| `form` | `complete`, `completed`, `incomplete`, `foster` | Ya (`R7`) |
-| `children` | `1`, `2`, `3`, `more` | Ya (`R7`) |
-| `housing` | `convenient`, `less_conv`, `critical` | Ya (`R6`, `R8`) |
-| `finance` | `convenient`, `inconv` | Ya (`R6`, `R8`) |
-| `social` | `nonprob`, `slightly_prob`, `problematic` | Ya (`R7`, `R8`) |
+| `form` | `complete`, `completed`, `incomplete`, `foster` | Tidak (IG rendah `0,0053` pada Decision Tree ID3) |
+| `children` | `1`, `2`, `3`, `more` | Tidak (IG rendah `0,0117` pada Decision Tree ID3) |
+| `housing` | `convenient`, `less_conv`, `critical` | Ya (`R7`, `R8`) |
+| `finance` | `convenient`, `inconv` | Ya (`R7`, `R8`) |
+| `social` | `nonprob`, `slightly_prob`, `problematic` | Ya (`R6`, `R11`, `R14`) |
 | `health` | `recommended`, `priority`, `not_recom` | Ya (`R1`, `R2`, `R3`) |
 
 ### Skema Kelas Output Disederhanakan (4 Keputusan + 1 Status Diagnostik)
 1. `keputusan(not_recom)` — Tidak direkomendasikan (veto kesehatan)
-2. `keputusan(spec_prior)` — Prioritas khusus (darurat pengasuhan + medis / kerentanan tinggi)
-3. `keputusan(priority)` — Prioritas reguler (butuh dukungan asuh / medis / sosial-ekonomi)
-4. `keputusan(recommend)` — Rekomendasi reguler (sehat, pengasuhan memadai, keluarga stabil; menggabungkan konsep `recommend` + `very_recom`)
-5. `status(undecided)` — Kasus abu-abu / fakta tidak lengkap di luar cakupan 15 aturan (eskalasi review manusia)
+2. `keputusan(spec_prior)` — Prioritas khusus (darurat pengasuhan + medis / sosial bermasalah)
+3. `keputusan(priority)` — Prioritas reguler (dukungan asuh / medis / ekonomi tertekan / sosial bermasalah)
+4. `keputusan(recommend)` — Rekomendasi reguler (sehat, pengasuhan memadai, sosial & ekonomi stabil; menggabungkan konsep `recommend` + `very_recom`)
+5. `status(undecided)` — Cabang ambigu (Purity Decision Tree $< 70\%$) / fakta tidak lengkap di luar cakupan 15 aturan (eskalasi review manusia)
 
 ---
 
-## 6. Spesifikasi Knowledge Base Sistem Pakar (`R1`–`R15`)
+## 6. Spesifikasi Knowledge Base Sistem Pakar (`R1`–`R15` — Ekstraksi Decision Tree ID3 & Quinlan 1987)
 
-Struktur **Hierarkis 2 Lapisan** (terinspirasi dekomposisi konsep DEX): **8 aturan Lapisan 1** (menurunkan fakta antara hingga 2 tahap) + **7 aturan Lapisan 2** (menurunkan keputusan akhir).
+Aturan tidak ditulis berdasarkan intuisi semata, melainkan diekstrak secara *offline* dari **Decision Tree ID3 (Entropy & Information Gain)** pada 7 atribut objektif (Tree B: *Fairness-Aware*, tanpa `parents`), lalu ditransformasikan menggunakan metode **Quinlan (1987)**: *Sub-tree Refactoring* (**8 aturan Lapis 1** fakta antara), *Confidence-Threshold Pruning* ($\tau = 70\%$), dan *Condition Dropping* (**7 aturan Lapis 2** keputusan dengan *Salience* berbasis *Purity*).
 
-| ID | Lapis | Aturan IF–THEN | Salience | Specificity |
-| :---: | :---: | :--- | :---: | :---: |
-| **R1** | L1 | `IF health(not_recom) THEN status_kesehatan(ditolak)` | 100 | 1 |
-| **R2** | L1 | `IF health(priority) THEN status_kesehatan(butuh_perhatian)` | 85 | 1 |
-| **R3** | L1 | `IF health(recommended) THEN status_kesehatan(layak)` | 80 | 1 |
-| **R4** | L1 | `IF (has_nurs(critical) OR has_nurs(very_crit)) THEN kondisi_asuh(darurat)` | 85 | 1 |
-| **R5** | L1 | `IF (has_nurs(proper) OR has_nurs(less_proper)) THEN kondisi_asuh(memadai)` | 75 | 1 |
-| **R6** | L1 | `IF finance(inconv) AND (housing(critical) OR housing(less_conv)) THEN tekanan_ekonomi(tinggi)` | 80 | 2 |
-| **R7** | L1 | `IF tekanan_ekonomi(tinggi) AND (social(problematic) OR form(incomplete) OR form(foster) OR children(3) OR children(more)) THEN kerentanan_keluarga(tinggi)` | 80 | 2 |
-| **R8** | L1 | `IF finance(convenient) AND (housing(convenient) OR housing(less_conv)) AND (social(nonprob) OR social(slightly_prob)) THEN kerentanan_keluarga(rendah)` | 70 | 3 |
-| **R9** | L2 | `IF status_kesehatan(ditolak) THEN keputusan(not_recom)` | **100** | 1 |
-| **R10** | L2 | `IF status_kesehatan(butuh_perhatian) AND kondisi_asuh(darurat) THEN keputusan(spec_prior)` | **95** | 2 |
-| **R11** | L2 | `IF status_kesehatan(layak) AND kondisi_asuh(darurat) AND kerentanan_keluarga(tinggi) THEN keputusan(spec_prior)` | **95** | 3 |
-| **R12** | L2 | `IF status_kesehatan(layak) AND kondisi_asuh(darurat) THEN keputusan(priority)` | **80** | 2 |
-| **R13** | L2 | `IF (status_kesehatan(layak) OR status_kesehatan(butuh_perhatian)) AND kerentanan_keluarga(tinggi) THEN keputusan(priority)` | **80** | 2 |
-| **R14** | L2 | `IF status_kesehatan(butuh_perhatian) AND kondisi_asuh(memadai) THEN keputusan(priority)` | **75** | 2 |
-| **R15** | L2 | `IF status_kesehatan(layak) AND kondisi_asuh(memadai) AND kerentanan_keluarga(rendah) THEN keputusan(recommend)` | **65** | 3 |
+| ID | Lapis | Aturan IF–THEN | Dasar DT (Support / Purity) | Salience | Specificity |
+| :---: | :---: | :--- | :--- | :---: | :---: |
+| **R1** | L1 | `IF health(not_recom) THEN status_kesehatan(ditolak)` | Root Split (`IG=0,9588`) | 100 | 1 |
+| **R2** | L1 | `IF health(priority) THEN status_kesehatan(prioritas_medis)` | Root Split (`IG=0,9588`) | 85 | 1 |
+| **R3** | L1 | `IF health(recommended) THEN status_kesehatan(layak)` | Root Split (`IG=0,9588`) | 80 | 1 |
+| **R4** | L1 | `IF (has_nurs(critical) OR has_nurs(very_crit)) THEN kondisi_asuh(darurat)` | Level-1 Split (`IG=0,2898–0,3602`) | 85 | 1 |
+| **R5** | L1 | `IF (has_nurs(proper) OR has_nurs(less_proper)) THEN kondisi_asuh(memadai)` | Level-1 Split (Ekuivalen 100%) | 75 | 1 |
+| **R6** | L1 | `IF (social(nonprob) OR social(slightly_prob)) THEN kondisi_sosial(stabil)` | Level-2 Split (Ekuivalen 100%) | 75 | 1 |
+| **R7** | L1 | `IF housing(convenient) AND finance(convenient) THEN kondisi_ekonomi(stabil)` | Level-3 Split cabang `recommend` | 70 | 2 |
+| **R8** | L1 | `IF (housing(less_conv) OR housing(critical) OR finance(inconv)) THEN kondisi_ekonomi(tertekan)` | Komplemen `R7` cabang `priority` | 70 | 1 |
+| **R9** | L2 | `IF status_kesehatan(ditolak) THEN keputusan(not_recom)` | 4.320 · **100,00%** | **100** | 1 |
+| **R10** | L2 | `IF status_kesehatan(prioritas_medis) AND kondisi_asuh(darurat) THEN keputusan(spec_prior)` | 1.728 · **93,40%** | **95** | 2 |
+| **R11** | L2 | `IF status_kesehatan(layak) AND kondisi_asuh(darurat) AND social(problematic) THEN keputusan(spec_prior)` | 576 · **93,40%** | **93** | 3 |
+| **R12** | L2 | `IF status_kesehatan(layak) AND kondisi_asuh(memadai) AND kondisi_sosial(stabil) AND kondisi_ekonomi(tertekan) THEN keputusan(priority)` | 960 · **85,83%** | **86** | 4 |
+| **R13** | L2 | `IF status_kesehatan(prioritas_medis) AND kondisi_asuh(memadai) THEN keputusan(priority)` | 1.728 · **78,13%** | **80** | 2 |
+| **R14** | L2 | `IF status_kesehatan(layak) AND social(problematic) THEN keputusan(priority)` | *Condition dropping* dari cabang **78,13%** (raw match 1.440) | **78** | 2 |
+| **R15** | L2 | `IF status_kesehatan(layak) AND kondisi_asuh(memadai) AND kondisi_sosial(stabil) AND kondisi_ekonomi(stabil) THEN keputusan(recommend)` | 192 · **66,67%** (**100%** jika `parents != great_pret`) | **70** | 4 |
 
 ### Profil Empiris Target KB `R1`–`R15` (Pada 12.960 Instansi UCI Nursery)
-- **Cakupan Aturan (*Rule Coverage*):** 10.848 / 12.960 (**83,70%**)
-- **Distribusi Keputusan (Salience + Specificity):** `not_recom` = 4.320 (33,33%), `priority` = 3.936 (30,37%), `spec_prior` = 2.208 (17,04%), `recommend` = 384 (2,96%), `undecided` = 2.112 (16,30%)
-- **Kasus Konflik Terdeteksi:** 960 instansi (7,41%) memicu $>1$ aturan keputusan berbeda (mis. `R11` vs `R12`/`R13`, atau `R10` vs `R13`).
+- **Cakupan Aturan (*Rule Coverage*):** 10.368 / 12.960 (**80,00%**)
+- **Distribusi Keputusan (Salience berbasis Purity DT + Specificity):** `not_recom` = 4.320 (33,33%), `priority` = 3.552 (27,41%), `spec_prior` = 2.304 (17,78%), `recommend` = 192 (1,48%), `undecided` = 2.592 (20,00%)
+- **Kasus Konflik Terdeteksi:** 576 instansi (4,44%) akibat generalisasi *condition dropping* `R14` berkonflik dengan aturan spesifik `R11` (`spec_prior`).
+- **Kesesuaian Deskriptif terhadap Label 4-Kelas Dataset (pada 10.368 data tercakup):** 9.354 / 10.368 (**90,22%**) tanpa memakai atribut `parents`.
 
 ---
 
 ## 7. Rancangan Mesin Inferensi, Kasus Uji, & Eksperimen Pembanding
 
 ### Arsitektur Mesin Inferensi
-1. **Forward Chaining Utama (Mandiri):** *Agenda-Driven Indexed Forward Chaining* (terinspirasi Dowling–Gallier + Alpha Fact Index, kompleksitas linear $O(N+K)$).
-2. **Baseline Pembanding FC:** *Naive Iterative Scan Forward Chaining* ($O(R^2 \cdot P)$).
-3. **Resolusi Konflik Hierarkis:** `Refractoriness` → `Salience` → `Specificity` → `Recency (LEX)` → `Rule Order`. Dibandingkan dengan baseline `Rule Ordering (First-Match)` dan `Specificity-Only`.
+1. **Akuisisi Offline (DT-Guided):** Induksi **ID3 Decision Tree** (*Root Entropy* 1,7151) + transformasi **Quinlan (1987)** (*Pruning $\tau=70\%$*, *Sub-tree Refactoring*, *Condition Dropping*).
+2. **Forward Chaining Utama (Mandiri):** *Agenda-Driven Indexed Forward Chaining* (Dowling–Gallier + Alpha Fact Index, kompleksitas linear $O(N+K)$), dibandingkan dengan baseline *Naive Iterative Scan FC* ($O(R^2 \cdot P)$).
+3. **Resolusi Konflik Hierarkis:** `Refractoriness` → `Salience (berbasis Purity DT)` → `Specificity` → `Recency (LEX)` → `Rule Order`. Dibandingkan dengan baseline `Rule Ordering (First-Match)` dan `Specificity-Only`.
 4. **Pengayaan Opsional:** *Memoized Goal-Driven Backward Chaining* dengan *cycle detection* (`active_goals`) & *short-circuit evaluation*.
 5. **Dual-Mode Explanation:** `HOW Trace` (iterasi, conflict set, aturan terpicu, fakta baru, konflik) + `WHY-NOT Diagnostics` (laporan premis kurang pada aturan terdekat saat `undecided`).
 
 ### 7 Kasus Uji Wajib (`TC-01` s.d. `TC-07`)
 | Kode | Skenario | Output Harapan | Fokus Validasi |
 | :---: | :--- | :---: | :--- |
-| **TC-01** | Normal — Rekomendasi Reguler | `recommend` | Rantai `R3, R5, R8 -> R15` |
-| **TC-02** | Rantai 3 Tahap — Prioritas Reguler | `priority` | *Multi-step chaining* `R3, R6 -> R7 -> R13` |
-| **TC-03** | Darurat Asuh & Medis | `spec_prior` | Rantai `R2, R4, R8 -> R10` |
+| **TC-01** | Normal — Rekomendasi Reguler | `recommend` | Rantai `R3, R5, R6, R7 -> R15` |
+| **TC-02** | Prioritas via Ekonomi Tertekan | `priority` | Rantai `R3, R5, R6, R8 -> R12` |
+| **TC-03** | Darurat Asuh & Medis | `spec_prior` | Rantai `R2, R4, R6, R7 -> R10` |
 | **TC-04** | Veto Kelayakan Kesehatan | `not_recom` | Veto `R9` (Salience 100) mengalahkan faktor darurat lain |
-| **TC-05** | **Konflik Aturan** (`R11` vs `R12`/`R13`) | `spec_prior` | Deteksi konflik & keunggulan *Salience + Specificity* atas *Rule Ordering* |
-| **TC-06** | **Aturan Tidak Terpenuhi (*Grey-Zone*)** | `undecided` | `has_nurs(improper)` tidak memicu `R4`/`R5` + uji *WHY-NOT Diagnostics* |
-| **TC-07** | **Fakta Input Tidak Lengkap** | `undecided` | Tanpa `health` & `has_nurs`, `R6->R7` jalan, L2 tidak terpicu |
+| **TC-05** | **Konflik Aturan** (`R11` vs `R14`) | `spec_prior` | Deteksi konflik *condition dropping* & keunggulan *Salience Purity + Specificity* atas *Rule Ordering* |
+| **TC-06** | **Aturan Tidak Terpenuhi / Terpangkas ($\tau=70\%$)** | `undecided` | `has_nurs(improper)` gagal memicu `R4`/`R5` + uji *WHY-NOT Diagnostics* |
+| **TC-07** | **Fakta Input Tidak Lengkap** | `undecided` | Tanpa `health` & `has_nurs`, hanya `R8` jalan, L2 tidak terpicu |
 
-### 3 Eksperimen Pembanding Wajib
-1. **Eksperimen 1 (Efisiensi Engine):** *Naive Iterative FC* vs *Agenda-Driven Indexed FC* pada 12.960 instansi (jumlah evaluasi premis, iterasi, waktu eksekusi, verifikasi kesamaan output 100%).
-2. **Eksperimen 2 (Resolusi Konflik & Order-Invariance):** *Rule Ordering* vs *Specificity-Only* vs *Hierarchical Salience + Specificity + Recency* pada 960 kasus konflik + uji pengacakan urutan aturan.
-3. **Eksperimen 3 (Pengayaan):** *Forward Chaining* vs *Memoized Backward Chaining* pada query tunggal (`keputusan(spec_prior)?`, `keputusan(not_recom)?`).
+### 4 Eksperimen Pembanding
+1. **Eksperimen 1 (Efisiensi Engine):** *Naive Iterative FC* vs *Agenda-Driven Indexed FC* pada 12.960 instansi (evaluasi premis, iterasi, waktu eksekusi, kesamaan output 100%).
+2. **Eksperimen 2 (Resolusi Konflik & Order-Invariance):** *Rule Ordering* vs *Specificity-Only* vs *Hierarchical Salience (Purity DT) + Specificity + Recency* pada 576 kasus konflik + uji pengacakan urutan aturan.
+3. **Eksperimen 3 (Validasi Akuisisi Decision Tree):** Perbandingan Tree A (8 atribut) vs Tree B (*fairness-aware* tanpa `parents`) serta sensitivitas ambang *pruning* $\tau \in \{60\%, 70\%, 80\%\}$.
+4. **Eksperimen 4 (Pengayaan):** *Forward Chaining* vs *Memoized Backward Chaining* pada query tunggal (`keputusan(spec_prior)?`, `keputusan(not_recom)?`).
 
 ---
 
@@ -200,11 +202,13 @@ Struktur **Hierarkis 2 Lapisan** (terinspirasi dekomposisi konsep DEX): **8 atur
 | :--- | :--- | :---: |
 | Panduan Resmi PDF | `docs/Panduan_Proyek_Akhir_KOM1327.pdf` | Selesai |
 | Dataset & Dokumentasi Data | `data/nursery.data`, `data/README_data.md` | Selesai |
+| Modul Persiapan Data & Unit Test | `src/data_prep.py`, `tests/test_data_prep.py` | Selesai |
+| Modul Decision Tree ID3 & KB (`R1`–`R15`) | `src/dt_rule_extraction.py`, `src/knowledge_base.py`, `tests/test_dt_and_kb.py` | Selesai |
+| Daftar Dependensi | `requirements.txt` | Selesai |
 | Rancangan & Kajian Metode | `docs/progress_report_problem_dan_metode.md` | Selesai |
 | Diagram Arsitektur | `docs/diagram_arsitektur_simple.svg` | Selesai |
 | Project Knowledge Base | `docs/PROJECT_KNOWLEDGE_BASE.md` | Selesai |
-| Notebook Implementasi Python | `notebooks/topik3_sistem_pakar.ipynb` | **Belum** |
-| Daftar Dependensi | `requirements.txt` | **Belum** |
+| Notebook Implementasi Python | `notebooks/topik3_sistem_pakar.ipynb` | **Tahap 1–4A Selesai (Data Prep, Audit, Decision Tree ID3, & KB `R1`–`R15` Siap untuk Anggota C)** |
 | Proposal Ringkas (1–2 hal.) | `docs/proposal_ringkas.pdf` | **Belum** |
 | Laporan Akhir (6–10 hal.) | `docs/laporan_proyek.pdf` | **Belum** |
 | Slide Presentasi (8–12 slide) | `docs/presentasi.pptx` / `.pdf` | **Belum** |

@@ -53,73 +53,82 @@ Mahasiswa mampu:
   2. **Inference Trace (Jejak Inferensi):** Urutan iterasi, aturan yang terpicu, fakta baru yang dihasilkan, serta peringatan apabila terjadi konflik aturan atau fakta tidak mencukupi.
   3. **Penjelasan Keputusan:** Ringkasan naratif mengapa kesimpulan tersebut diperoleh.
 
-### 2.2 Arsitektur Sistem Pakar
+### 2.2 Arsitektur Sistem Pakar (Akuisisi Aturan via Decision Tree + Inferensi Mandiri)
 
 ```text
+[TAHAP OFFLINE: AKUISISI ATURAN (Quinlan, 1987)]
+  UCI Nursery (12.960) ---> ID3 Decision Tree (Tanpa 'parents')
+                                  |
+         (Confidence Pruning tau=70%, Sub-tree Refactoring, Condition Dropping)
+                                  v
 +-------------------+       +---------------------------+
-|   Input Kasus     | ----> |      Working Memory       |
+|   Input Kasus     | ----> | Working Memory & Index    |
 | (Fakta Atribut)   |       | (Fakta Awal + Fakta Baru) |
 +-------------------+       +-------------+-------------+
                                           |
                                           v
 +-------------------+       +---------------------------+
 |  Knowledge Base   | <---> |     Inference Engine      |
-| (10-15 Aturan     |       | - Forward Chaining (Wajib)|
-|  IF-THEN + Bobot) |       | - Conflict Resolution     |
+| (15 Aturan R1-R15 |       | - Indexed Forward Chaining|
+|  Berbasis DT+Pur.)|       | - Conflict Resolution     |
 +-------------------+       | - Backward Chaining (Opt.)|
                             +-------------+-------------+
                                           |
                                           v
                             +---------------------------+
                             |  Explanation & Tracer     |
-                            | - Kesimpulan Akhir        |
-                            | - Jejak Aturan (Trace)    |
-                            | - Deteksi Konflik/Kosong  |
+                            | - Keputusan / undecided   |
+                            | - HOW & WHY-NOT Trace     |
                             +---------------------------+
 ```
 
-### 2.3 Rancangan Knowledge Base (10–15 Aturan)
-Untuk memastikan inferensi benar-benar memanfaatkan *chaining* (bukan sekadar percabangan `if-else` satu lapis), aturan dibagi menjadi dua tingkat:
-1. **Aturan Tingkat 1 (Penurunan Fakta Antara / *Intermediate Facts*):**
-   - Mengelompokkan kondisi risiko keluarga, urgensi sosial-ekonomi, kelayakan pengasuhan, atau kelayakan kesehatan.
+### 2.3 Rancangan Knowledge Base (15 Aturan Berbasis Decision Tree ID3 & Quinlan 1987)
+Untuk menjawab sumber dan validitas aturan secara objektif, himpunan aturan tidak disusun berdasarkan intuisi semata, melainkan diekstrak dari **Decision Tree (ID3 berbasis Entropy & Information Gain)** pada atribut objektif (mengecualikan `parents` untuk mitigasi bias sosial), kemudian direfaktorisasi menjadi dua tingkat agar tetap menjalankan *multi-step chaining*:
+1. **Aturan Tingkat 1 (8 Aturan Fakta Antara `R1`–`R8`):**
+   - Dibentuk dari *root/level-1/level-2 split* teratas (`health` IG=0,9588; `has_nurs` IG=0,2944; `social` IG=0,0333; `housing` & `finance`) serta penggabungan pasangan nilai yang terbukti 100% ekuivalen (`proper == less_proper`, `nonprob == slightly_prob`).
    - Contoh:
-     - `R1: IF health(not_recom) THEN kelayakan_kesehatan(ditolak)`
-     - `R2: IF housing(critical) AND finance(inconv) THEN tekanan_ekonomi(tinggi)`
-     - `R3: IF has_nurs(critical) OR has_nurs(very_crit) THEN kebutuhan_asuh(mendesak)`
-     - `R4: IF social(problematic) AND tekanan_ekonomi(tinggi) THEN kerentanan_sosial(tinggi)`
-2. **Aturan Tingkat 2 (Penentuan Rekomendasi / Prioritas Akhir):**
-   - Menggabungkan fakta antara dan/atau fakta input menjadi keputusan rekomendasi.
-   - Contoh:
-     - `R10: IF kelayakan_kesehatan(ditolak) THEN keputusan(not_recom)`
-     - `R11: IF health(priority) AND kebutuhan_asuh(mendesak) THEN keputusan(spec_prior)`
-     - `R12: IF health(recommended) AND kerentanan_sosial(tinggi) THEN keputusan(priority)`
-     - `R13: IF health(recommended) AND social(nonprob) AND finance(convenient) THEN keputusan(recommend)`
+     - `R1: IF health(not_recom) THEN status_kesehatan(ditolak)`
+     - `R4: IF (has_nurs(critical) OR has_nurs(very_crit)) THEN kondisi_asuh(darurat)`
+     - `R6: IF (social(nonprob) OR social(slightly_prob)) THEN kondisi_sosial(stabil)`
+     - `R8: IF (housing(less_conv) OR housing(critical) OR finance(inconv)) THEN kondisi_ekonomi(tertekan)`
+2. **Aturan Tingkat 2 (7 Aturan Keputusan Akhir `R9`–`R15`):**
+   - Cabang daun pohon ber-purity $< 70\%$ dipangkas menjadi zona `undecided` (*confidence-threshold pruning* $\tau=70\%$, menyisakan 20,00% kasus `undecided`), sedangkan bobot *Salience* ditetapkan berdasarkan *Purity* Decision Tree:
+     - `R9: IF status_kesehatan(ditolak) THEN keputusan(not_recom)` (Purity 100%, Salience 100)
+     - `R10: IF status_kesehatan(prioritas_medis) AND kondisi_asuh(darurat) THEN keputusan(spec_prior)` (Purity 93,40%, Salience 95)
+     - `R11: IF status_kesehatan(layak) AND kondisi_asuh(darurat) AND social(problematic) THEN keputusan(spec_prior)` (Purity 93,40%, Salience 93)
+     - `R12: IF status_kesehatan(layak) AND kondisi_asuh(memadai) AND kondisi_sosial(stabil) AND kondisi_ekonomi(tertekan) THEN keputusan(priority)` (Purity 85,83%, Salience 86)
+     - `R13: IF status_kesehatan(prioritas_medis) AND kondisi_asuh(memadai) THEN keputusan(priority)` (Purity 78,13%, Salience 80)
+     - `R14: IF status_kesehatan(layak) AND social(problematic) THEN keputusan(priority)` (Hasil *condition dropping* Quinlan 1987, Salience 78)
+     - `R15: IF status_kesehatan(layak) AND kondisi_asuh(memadai) AND kondisi_sosial(stabil) AND kondisi_ekonomi(stabil) THEN keputusan(recommend)` (Salience 70)
 
-> **Catatan:** Susun total **10–15 aturan** yang bersih, terstruktur, dan ditampilkan lengkap di notebook maupun laporan.
+> **Catatan:** Total tepat **15 aturan** (`R1`–`R15`, cakupan **80,00%** / 10.368 dari 12.960 data, konflik **4,44%** / 576 data akibat *condition dropping* `R14`, `undecided` **20,00%** / 2.592 data) dan ditampilkan lengkap di notebook maupun laporan.
 
 ### 2.4 Rancangan Mesin Inferensi & Resolusi Konflik
 - **Forward Chaining (Implementasi Mandiri):**
-  - Melakukan iterasi selama masih ada aturan yang premisnya terpenuhi oleh *Working Memory* dan konklusinya belum pernah ditambahkan (atau aturan belum pernah dipicu).
-  - Menyimpan log setiap siklus: nomor iterasi, kandidat aturan yang cocok (*conflict set*), aturan yang dipilih, dan fakta baru yang ditambahkan.
+  - Menggunakan **Agenda-Driven Indexed Forward Chaining** (*Inverted Fact Index* + penghitung premis, kompleksitas linear $O(N+K)$) yang dibandingkan dengan *Naive Iterative Scan FC* sebagai baseline.
+  - Menyimpan log setiap siklus (*HOW Trace*): nomor iterasi, kandidat aturan yang cocok (*conflict set*), aturan yang dipilih, fakta baru yang ditambahkan, serta *WHY-NOT Diagnostics* saat `undecided`.
 - **Strategi Resolusi Konflik (untuk Eksperimen Pembanding):**
-  - Bandingkan minimal dua strategi ketika lebih dari satu aturan keputusan terpicu secara bersamaan, misalnya:
+  - Bandingkan minimal dua strategi saat aturan `R11` (`spec_prior`) dan `R14` (`priority`) terpicu bersamaan (576 kasus konflik):
     1. **Rule Ordering (First-Match / Urutan Aturan):** Aturan yang ditulis lebih awal diprioritaskan.
-    2. **Specificity / Priority-Based:** Aturan dengan jumlah premis lebih spesifik atau tingkat prioritas lebih tinggi (misal aturan penolakan kesehatan/keselamatan mengalahkan aturan prioritas biasa) diprioritaskan.
+    2. **Hierarchical Salience (berbasis Purity DT) + Specificity + Recency:** Aturan dengan *Purity/Salience* dan jumlah syarat lebih spesifik diprioritaskan secara *order-invariant*.
 - **Backward Chaining (Pengayaan Opsional):**
-  - Memverifikasi hipotesis tertentu (misal: *"Apakah kandidat ini masuk kategori `spec_prior`?"*) dengan menelusuri mundur dari goal ke fakta awal.
+  - *Memoized Goal-Driven Backward Chaining* untuk memverifikasi hipotesis tertentu (misal: *"Apakah kandidat ini masuk kategori `spec_prior`?"*).
 
 ### 2.5 Rancangan Eksperimen & Kasus Uji (*Test Cases*)
-Wajib menyertakan **minimal 5 kasus uji** dengan *trace* inferensi lengkap, mencakup:
-1. **Kasus 1 — Normal / Rekomendasi Standar:** Menunjukkan rantai inferensi multi-langkah hingga `recommend`.
-2. **Kasus 2 — Prioritas Tinggi / Khusus:** Menunjukkan kombinasi beberapa fakta antara menuju `priority` atau `spec_prior`.
-3. **Kasus 3 — Penolakan Kritis:** Menunjukkan kondisi `health = not_recom` menghasilkan `not_recom`.
-4. **Kasus 4 — Konflik Aturan (*Conflicting Rules*):** Kasus yang memicu dua aturan dengan kesimpulan berbeda (misal `health = not_recom` sekaligus `has_nurs = very_crit` & `finance = inconv`), untuk menguji bagaimana sistem mendeteksi dan menyelesaikan konflik.
-5. **Kasus 5 — Aturan Tidak Terpenuhi / Tidak Ada Keputusan (*Unmatched / Undecided*):** Kasus dengan kombinasi atribut di luar cakupan aturan atau fakta tidak lengkap sehingga tidak ada keputusan akhir yang terpicu, dan sistem melaporkannya secara eksplisit.
+Wajib menyertakan **minimal 5 kasus uji** (dirancang **7 kasus uji `TC-01`–`TC-07`**) dengan *trace* inferensi lengkap, mencakup:
+1. **`TC-01` — Normal / Rekomendasi Standar (`recommend`):** `R3, R5, R6, R7` $\rightarrow$ `R15`.
+2. **`TC-02` — Prioritas Ekonomi Tertekan (`priority`):** `R3, R5, R6, R8` $\rightarrow$ `R12`.
+3. **`TC-03` — Prioritas Khusus (`spec_prior`):** `R2, R4, R6, R7` $\rightarrow$ `R10`.
+4. **`TC-04` — Penolakan Kritis (`not_recom`):** `health = not_recom` (`R1` $\rightarrow$ `R9`, Salience 100) mengalahkan faktor darurat lain.
+5. **`TC-05` — Konflik Aturan (`R11` vs `R14`):** `health=recommended`, `has_nurs=critical`, `social=problematic` memicu `R11 -> spec_prior` (Sal 93, Spec 3) sekaligus `R14 -> priority` (Sal 78, Spec 2), menguji resolusi konflik.
+6. **`TC-06` — Aturan Tidak Terpenuhi / Cabang Terpangkas (`undecided`):** `has_nurs=improper` membuat `R4`/`R5` tidak terpenuhi (cabang ber-purity $<70\%$), memicu `undecided` + *WHY-NOT Diagnostics*.
+7. **`TC-07` — Fakta Input Tidak Lengkap (`undecided`):** Tanpa fakta `health` & `has_nurs`, hanya `R8` yang terpicu dan sistem melaporkan syarat yang kurang.
 
 **Eksperimen Tambahan / Pembanding:**
-- Uji cakupan aturan (*rule coverage*) dan distribusi keputusan pada sampel/keseluruhan data UCI Nursery.
-- Bandingkan hasil keputusan antar strategi resolusi konflik (misal *rule ordering* vs *priority/specificity*).
-- (Opsional) Bandingkan efisiensi dan jejak *Forward Chaining* vs *Backward Chaining* pada kasus uji yang sama.
+- Bandingkan efisiensi *Naive Iterative FC* vs *Agenda-Driven Indexed FC* pada 12.960 data.
+- Bandingkan strategi resolusi konflik (*Rule Ordering* vs *Hierarchical Salience berbasis Purity + Specificity*) pada 576 kasus konflik + uji pengacakan urutan aturan.
+- Analisis validitas ekstraksi Decision Tree (Tree A 8-atribut vs Tree B *fairness-aware* 7-atribut, serta variasi ambang pemangkasan $\tau$).
+- (Pengayaan) Bandingkan *Forward Chaining* vs *Memoized Backward Chaining* pada query tunggal.
 
 ### 2.6 Metrik Evaluasi & Analisis
 - **Kebenaran Inferensi:** Kesesuaian output sistem terhadap *expected output* pada seluruh *test cases* yang dirancang.
@@ -221,5 +230,6 @@ Bobot proyek PBL adalah **40%** dari total nilai mata kuliah KOM1327. Distribusi
 
 ## 7. Referensi Awal
 - Panduan Proyek Akhir Mata Kuliah Kecerdasan Buatan (KOM1327), Program Studi Ilmu Komputer, IPB University, 2026/2027.
-- Bohanec, M. (1997). *Nursery* [Dataset]. UCI Machine Learning Repository. https://archive.ics.uci.edu/dataset/76/nursery
+- Bohanec, M., & Zupan, B. (1997). *Nursery* [Dataset]. UCI Machine Learning Repository. https://archive.ics.uci.edu/dataset/76/nursery
+- Quinlan, J. R. (1987). Generating production rules from decision trees. *IJCAI-87*, 304–307.
 - Russell, S., & Norvig, P. *Artificial Intelligence: A Modern Approach* (Bab Logical Agents / Knowledge Representation & Inference).
