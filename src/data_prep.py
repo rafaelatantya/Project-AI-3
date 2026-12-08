@@ -8,10 +8,12 @@ inferensi sistem pakar Topik 3 KOM1327.
 
 from __future__ import annotations
 
+import csv
 import math
 import re
 import urllib.request
 import zipfile
+from itertools import product
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -98,6 +100,13 @@ def ensure_nursery_data(
     return data_file
 
 
+def _validate_unique_feature_names(names: pd.Index) -> None:
+    """Tolak fitur berulang sebelum nilai dapat hilang saat konversi dictionary."""
+    duplicates = sorted(set(names[names.duplicated()]) & set(FEATURE_COLUMNS))
+    if duplicates:
+        raise ValueError(f"Atribut fitur duplikat tidak diizinkan: {', '.join(duplicates)}.")
+
+
 def normalize_record(
     record: Mapping[str, Any],
     strict: bool = True,
@@ -106,6 +115,8 @@ def normalize_record(
 
     Nilai kosong/None/NaN diabaikan agar mendukung fakta parsial (mis. TC-07).
     """
+    if isinstance(record, pd.Series):
+        _validate_unique_feature_names(record.index)
     normalized: dict[str, str] = {}
     for col in FEATURE_COLUMNS:
         if col not in record:
@@ -136,6 +147,24 @@ def load_nursery_dataset(
     path = Path(data_path)
     if not path.exists():
         path = ensure_nursery_data(path.parent, auto_download=auto_download)
+
+    # Periksa field mentah sebelum Pandas dapat memakai kolom berlebih sebagai indeks.
+    with path.open(encoding="utf-8", newline="") as source:
+        lines = source.readlines()
+        reader = csv.reader(lines)
+        record_start = 0
+        for fields in reader:
+            line_number = record_start + 1
+            raw_record = lines[record_start:reader.line_num]
+            record_start = reader.line_num
+            if not any(line.strip() for line in raw_record):
+                continue
+            if len(fields) != len(ALL_COLUMNS):
+                raise ValueError(
+                    f"Jumlah field CSV tidak valid pada baris {line_number} "
+                    f"di '{path}': diharapkan {len(ALL_COLUMNS)}, "
+                    f"ditemukan {len(fields)}."
+                )
 
     df = pd.read_csv(
         path,
@@ -181,6 +210,103 @@ def _conditional_class_distribution(
     return {k: int(counts[k]) for k in sorted(counts)}
 
 
+def _audit_paired_equivalence(
+    df_subset: pd.DataFrame,
+    attribute: str,
+    left_value: str,
+    right_value: str,
+) -> dict[str, Any]:
+    """Cocokkan satu-lawan-satu pada domain health != not_recom.
+
+    Pasangan diharapkan berasal dari domain, termasuk kunci yang kedua sisinya
+    hilang. Duplikat tetap ambigu walaupun labelnya sama. Contoh dibatasi lima.
+    """
+    match_columns = [col for col in FEATURE_COLUMNS if col != attribute]
+    domains = [
+        tuple(v for v in VALID_DOMAIN[col] if col != "health" or v != "not_recom")
+        for col in match_columns
+    ]
+    expected_pairs = math.prod(len(domain) for domain in domains)
+    selected = df_subset[df_subset[attribute].isin((left_value, right_value))]
+    legal = selected[FEATURE_COLUMNS].isin(VALID_DOMAIN).all(axis=1)
+    groups: dict[str, dict[tuple[str, ...], list[dict[str, Any]]]] = {
+        left_value: {}, right_value: {}
+    }
+    for record in selected[legal].to_dict(orient="records"):
+        key = tuple(record[col] for col in match_columns)
+        groups[record[attribute]].setdefault(key, []).append(record)
+
+    label_domains = {
+        "label_original": set(LABEL_4CLASS_MAP),
+        "label_4class": set(LABEL_4CLASS_MAP.values()),
+    }
+    label_results = {
+        col: {"same_pairs": 0, "different_pairs": 0,
+              "unavailable_label_pairs": 0, "difference_examples": []}
+        for col in label_domains
+    }
+    compared = missing = ambiguous = 0
+    missing_examples: list[dict[str, Any]] = []
+    ambiguous_examples: list[dict[str, Any]] = []
+    for key in product(*domains):
+        left = groups[left_value].get(key, [])
+        right = groups[right_value].get(key, [])
+        is_missing = not left or not right
+        is_ambiguous = len(left) > 1 or len(right) > 1
+        context = dict(zip(match_columns, key))
+        counts = {left_value: len(left), right_value: len(right)}
+        if is_missing:
+            missing += 1
+            if len(missing_examples) < 5:
+                missing_examples.append({"features": context, "row_counts": counts})
+        if is_ambiguous:
+            ambiguous += 1
+            if len(ambiguous_examples) < 5:
+                ambiguous_examples.append({"features": context, "row_counts": counts})
+        if is_missing or is_ambiguous:
+            continue
+        compared += 1
+        for col, domain in label_domains.items():
+            result = label_results[col]
+            lhs, rhs = left[0][col], right[0][col]
+            if _is_missing(lhs) or _is_missing(rhs) or lhs not in domain or rhs not in domain:
+                result["unavailable_label_pairs"] += 1
+            elif lhs == rhs:
+                result["same_pairs"] += 1
+            else:
+                result["different_pairs"] += 1
+                if len(result["difference_examples"]) < 5:
+                    result["difference_examples"].append(
+                        {"features": context, left_value: lhs, right_value: rhs}
+                    )
+
+    for result in label_results.values():
+        available = result["same_pairs"] + result["different_pairs"]
+        result["agreement_pct"] = (
+            100.0 * result["same_pairs"] / available if available else None
+        )
+        result["is_fully_equivalent"] = (
+            compared == expected_pairs
+            and result["same_pairs"] == expected_pairs
+            and not bool((~legal).any())
+        )
+    return {
+        "attribute": attribute,
+        "values": [left_value, right_value],
+        "scope": "health != not_recom; valid feature domains",
+        "match_columns": match_columns,
+        "expected_pairs": expected_pairs,
+        "compared_pairs": compared,
+        # Missing dan ambigu dapat tumpang tindih pada kunci yang sama.
+        "missing_pairs": missing,
+        "ambiguous_pairs": ambiguous,
+        "excluded_invalid_feature_rows": int((~legal).sum()),
+        "missing_examples": missing_examples,
+        "ambiguous_examples": ambiguous_examples,
+        "label_results": label_results,
+    }
+
+
 def audit_nursery_dataset(df: pd.DataFrame) -> dict[str, Any]:
     """Menjalankan audit komprehensif terhadap dataset UCI Nursery."""
     n_rows, n_cols = int(df.shape[0]), int(df.shape[1])
@@ -191,10 +317,10 @@ def audit_nursery_dataset(df: pd.DataFrame) -> dict[str, Any]:
     expected_cartesian = math.prod(len(VALID_DOMAIN[c]) for c in FEATURE_COLUMNS)
     unique_feature_combos = int(len(df[FEATURE_COLUMNS].drop_duplicates()))
 
-    invalid_values: dict[str, list[str]] = {}
+    invalid_values: dict[str, list[Any]] = {}
     attr_distributions: dict[str, dict[str, int]] = {}
     for col in FEATURE_COLUMNS:
-        invalid = sorted(set(df[col].unique()) - set(VALID_DOMAIN[col]))
+        invalid = sorted(set(df[col].unique()) - set(VALID_DOMAIN[col]), key=str)
         invalid_values[col] = invalid
         vc = df[col].value_counts()
         attr_distributions[col] = {val: int(vc.get(val, 0)) for val in VALID_DOMAIN[col]}
@@ -227,7 +353,11 @@ def audit_nursery_dataset(df: pd.DataFrame) -> dict[str, Any]:
         "expected_cartesian_size": expected_cartesian,
         "unique_feature_combinations": unique_feature_combos,
         "is_complete_cartesian": (
-            n_rows == expected_cartesian and unique_feature_combos == expected_cartesian
+            n_rows == expected_cartesian
+            and unique_feature_combos == expected_cartesian
+            # Kombinasi unik sebanyak ukuran ruang hanya cukup jika semua fitur legal.
+            # Label tidak menentukan keanggotaan dalam ruang Kartesian fitur.
+            and all(df[col].isin(VALID_DOMAIN[col]).all() for col in FEATURE_COLUMNS)
         ),
         "invalid_values_per_column": invalid_values,
         "attribute_distributions": attr_distributions,
@@ -250,6 +380,14 @@ def audit_nursery_dataset(df: pd.DataFrame) -> dict[str, Any]:
                 "is_identical": dist_nonprob == dist_slightly_prob,
             },
         },
+        "paired_equivalence_checks": {
+            "has_nurs_proper_vs_less_proper": _audit_paired_equivalence(
+                df_valid, "has_nurs", "proper", "less_proper"
+            ),
+            "social_nonprob_vs_slightly_prob": _audit_paired_equivalence(
+                df_valid, "social", "nonprob", "slightly_prob"
+            ),
+        },
     }
 
 
@@ -263,6 +401,8 @@ def encode_row_to_facts(
 
     Secara default mengecualikan ``parents`` (pendekatan fairness-aware Tree B).
     """
+    if isinstance(row, pd.Series):
+        _validate_unique_feature_names(row.index)
     record = row.to_dict() if isinstance(row, pd.Series) else dict(row)
     normalized = normalize_record(record, strict=strict)
 
@@ -288,6 +428,7 @@ def encode_dataframe_to_facts(
     strict: bool = True,
 ) -> list[list[str]]:
     """Mengonversi seluruh baris DataFrame menjadi daftar fakta predikat."""
+    _validate_unique_feature_names(df.columns)
     records = df[FEATURE_COLUMNS].to_dict(orient="records")
     return [
         encode_row_to_facts(rec, include_parents=include_parents, include_timestamps=False, strict=strict)  # type: ignore[misc]
