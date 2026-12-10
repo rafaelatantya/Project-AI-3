@@ -1,0 +1,321 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{titlesec}
+
+\definecolor{ipbblue}{RGB}{30, 58, 138}
+\definecolor{ipbteal}{RGB}{15, 118, 110}
+\definecolor{mutedgray}{RGB}{90, 98, 110}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=ipbblue,
+    urlcolor=ipbteal,
+    citecolor=ipbblue,
+    pdftitle={Laporan Proyek Akhir KOM1327 - Topik 3 - Kelompok 17},
+    pdfauthor={Kelompok 17 - IPB University}
+}
+
+\titleformat{\section}{\large\bfseries\color{ipbblue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ipbteal}}{\thesubsection}{0.7em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{mutedgray}KOM1327 — Kecerdasan Buatan (Topik 3)}
+\rhead{\small\color{mutedgray}Kelompok 17 — IPB University}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==================== HALAMAN JUDUL ====================
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\large\bfseries LAPORAN PROYEK AKHIR\\MATA KULIAH KECERDASAN BUATAN (KOM1327)\par}
+    \vspace{0.5cm}
+    {\normalsize Program Studi Ilmu Komputer — Sekolah Sains Data, Matematika, dan Informatika\\IPB University\par}
+    \vspace{1.8cm}
+
+    {\color{ipbblue}\rule{\textwidth}{1.5pt}}\par
+    \vspace{0.6cm}
+    {\LARGE\bfseries\color{ipbblue} Sistem Pakar Berbasis Aturan dan Inferensi Logis untuk Rekomendasi Prioritas Penerimaan Pendidikan Anak Usia Dini\par}
+    \vspace{0.4cm}
+    {\large\itshape Topik 3 — Hierarchical Rule-Based Expert System dengan Agenda-Driven Indexed Forward Chaining dan Akuisisi Aturan Decision Tree ID3\par}
+    \vspace{0.6cm}
+    {\color{ipbblue}\rule{\textwidth}{1.5pt}}\par
+
+    \vspace{1.8cm}
+    {\normalsize\bfseries Disusun oleh Kelompok 17:\par}
+    \vspace{0.5cm}
+    \begin{tabular}{lllc}
+        \toprule
+        \textbf{Peran} & \textbf{Nama Lengkap} & \textbf{NIM} & \textbf{Fokus Utama} \\
+        \midrule
+        Anggota A & Azalia Noverizqy Aqila Pramono & M0403241123 & Formulasi, Metode, \& Eksperimen \\
+        Anggota B & Nadya Shafwah Rizalti & M0403241007 & Data Prep, Audit, \& Fact Encoder \\
+        Anggota C & Rafael Federico Atantya & M0403241108 & Mesin Inferensi \& Reproduksibilitas \\
+        Anggota D & Ferdy Alfalah & M0403241097 & Evaluasi, Visualisasi, \& Dokumentasi \\
+        \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\normalsize
+    Tahun Akademik 2026/2027\\
+    Periode Pengerjaan: 26 November -- 12 Desember 2026\\
+    Repositori: \url{https://github.com/rafaelatantya/Project-AI-3}
+    \par}
+\end{titlepage}
+
+% ==================== ABSTRAK ====================
+\section*{Abstrak}
+Seleksi penerimaan siswa pada lembaga pendidikan anak usia dini dengan keterbatasan kuota menuntut sistem pendukung keputusan yang konsisten, transparan, dan dapat dijelaskan (\textit{explainable}). Proyek ini merancang dan mengimplementasikan prototipe akademik \textbf{Sistem Pakar Berbasis Aturan} (\textit{Hierarchical Rule-Based Expert System}) pada studi kasus \textbf{UCI Nursery Dataset} (12.960 instansi, 8 atribut kategorikal). Untuk mengatasi keterbatasan 10--15 aturan pada ruang keadaan ribuan kombinasi, kami menggabungkan akuisisi aturan berbasis \textbf{Decision Tree ID3} yang sadar keadilan (\textit{fairness-aware}, tanpa atribut subjektif \texttt{parents}) dengan struktur \textbf{Knowledge Base 2 lapisan} berisi tepat 15 aturan (\texttt{R1}--\texttt{R8} fakta antara dan \texttt{R9}--\texttt{R15} keputusan akhir). Mesin inferensi \textbf{Agenda-Driven Indexed Forward Chaining} diimplementasikan secara mandiri dalam Python bersama resolusi konflik bertingkat (\textit{Refractoriness $\rightarrow$ Salience $\rightarrow$ Specificity $\rightarrow$ Recency}), pengayaan \textbf{Memoized Backward Chaining}, serta fasilitas penjelasan \textbf{HOW Trace} dan \textbf{WHY-NOT Diagnostics}. Hasil evaluasi pada 12.960 data menunjukkan kesamaan keputusan 100\% terhadap \textit{Naive Forward Chaining} dengan reduksi evaluasi premis sebesar \textbf{84,81\%} (\textit{speedup} 1,35$\times$), cakupan aturan \textbf{80,00\%} (10.368 data), ketahanan resolusi konflik \textbf{100\% order-invariant} pada 576 kasus konflik, serta kejujuran epistemik melalui status \texttt{undecided} pada 20,00\% kasus abu-abu untuk peninjauan manusia.
+
+% ==================== 1. LATAR BELAKANG & TUJUAN ====================
+\section{Latar Belakang dan Tujuan}
+Lembaga pendidikan anak usia dini (\textit{nursery school}) sering menghadapi kondisi kelebihan pendaftar (\textit{excessive enrollment}) dibandingkan daya tampung yang tersedia. Dalam situasi keterbatasan kuota, penentuan prioritas penerimaan tidak cukup hanya menghasilkan peringkat, melainkan wajib bersifat konsisten, adil, dan mampu memberikan penjelasan objektif (\textit{objective explanation}) kepada keluarga pendaftar \cite{olave1989}.
+
+Dalam perspektif Kecerdasan Buatan modern, seleksi pendidikan termasuk keputusan berdampak tinggi (\textit{high-stakes decision-making}). Sebagaimana ditekankan oleh Rudin \cite{rudin2019}, domain berisiko tinggi menuntut model yang secara inheren dapat diinterpretasi (\textit{inherently interpretable}), bukan sekadar model \textit{black-box}. Oleh karena itu, pendekatan \textbf{Sistem Pakar Berbasis Aturan dan Inferensi Logis} (CLO3 \& CLO6) sangat relevan karena setiap kesimpulan dapat ditelusuri langkah demi langkah.
+
+\textbf{Tujuan proyek ini adalah:}
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+    \item Merumuskan skema klasifikasi prioritas pendidikan yang disederhanakan beserta konteks etikanya pada studi kasus UCI Nursery.
+    \item Menyusun \textit{Knowledge Base} berisi tepat 15 aturan \texttt{IF--THEN} hierarkis dalam notasi predikat sederhana yang diekstraksi secara sistematis melalui Decision Tree ID3.
+    \item Mengimplementasikan mesin inferensi \textit{Forward Chaining} secara mandiri dalam Python beserta mekanisme resolusi konflik, pengayaan \textit{Backward Chaining}, serta fasilitas penjelasan \textit{HOW} dan \textit{WHY-NOT}.
+    \item Mengevaluasi kebenaran inferensi, efisiensi komputasi, cakupan aturan, konsistensi resolusi konflik, serta keterbatasan sistem secara empiris.
+\end{enumerate}
+
+% ==================== 2. FORMULASI MASALAH ====================
+\section{Formulasi Masalah (\textit{Problem Formulation})}
+\subsection{Representasi Input--Output}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Input:} Himpunan fakta awal berbentuk predikat satu argumen \texttt{atribut(nilai)} yang diturunkan dari atribut pendaftar pada UCI Nursery, misalnya \texttt{health(priority)}, \texttt{has\_nurs(critical)}, \texttt{finance(inconv)}, dan \texttt{social(problematic)}.
+    \item \textbf{Proses:} Mesin inferensi mencocokkan fakta pada \textit{Working Memory} dengan premis aturan di \textit{Knowledge Base} secara iteratif (menurunkan fakta antara Lapisan 1 lalu keputusan Lapisan 2) hingga mencapai titik tetap (\textit{fixpoint}).
+    \item \textbf{Output:} (1) Keputusan prioritas akhir dari 4 kelas yang disederhanakan (\texttt{not\_recom}, \texttt{spec\_prior}, \texttt{priority}, \texttt{recommend}) atau status diagnostik \texttt{undecided}; (2) \textit{HOW Trace} berisi urutan aturan terpicu dan log konflik; serta (3) \textit{WHY-NOT Diagnostics} berupa premis yang kurang saat status \texttt{undecided}.
+\end{itemize}
+
+\subsection{Penyederhanaan Kelas dan Tantangan Utama}
+Pada dataset asli UCI Nursery terdapat 5 label kelas, namun label \texttt{recommend} hanya berjumlah 2 instansi (0,015\%) dan \texttt{very\_recom} berjumlah 328 instansi (2,53\%). Mempertahankan pemisahan keduanya dalam basis 10--15 aturan tidak efisien, sehingga keduanya digabungkan secara konseptual menjadi kelas \texttt{recommend} (total 330 instansi; 2,55\%), menghasilkan 4 kelas utama ditambah 1 status eksplisit \texttt{undecided}.
+
+Terdapat tiga tantangan utama yang diselesaikan: (1) ruang kombinasi mencapai 12.960 instansi sementara basis pengetahuan dibatasi 10--15 aturan; (2) potensi konflik ketika lebih dari satu aturan keputusan aktif bersamaan; serta (3) kebutuhan penanganan jujur untuk kasus abu-abu atau fakta input tidak lengkap tanpa memaksakan aturan \textit{catch-all}.
+
+% ==================== 3. DATA & PREPROCESSING ====================
+\section{Data dan Pra-pemrosesan (\textit{Data \& Preprocessing})}
+Dataset yang digunakan adalah \textbf{UCI Nursery Dataset} (Bohanec \& Zupan, 1997; DOI: \texttt{10.24432/C5P88W}, lisensi CC BY 4.0) yang tersedia secara lokal pada berkas \texttt{data/nursery.data} beserta dokumentasinya \cite{bohanec1997}.
+
+Hasil audit empiris melalui modul \texttt{src/data\_prep.py} dan 28 unit test pada \texttt{tests/test\_data\_prep.py} menunjukkan:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Kelengkapan Ruang Kartesian:} Tepat \textbf{12.960 baris valid}, 8 atribut kategorikal, \textbf{0 \textit{missing values}}, dan \textbf{0 duplikat} ($3 \times 5 \times 4 \times 4 \times 3 \times 2 \times 3 \times 3 = 12.960$).
+    \item \textbf{Pembersihan \& Normalisasi:} Baris kosong terakhir pada \texttt{nursery.data} (baris ke-12.961) dibuang otomatis. Selain itu, nilai \texttt{non-prob} yang tercatat pada \texttt{nursery.names} dinormalisasi ke bentuk kanonik \texttt{nonprob} sesuai data aktual.
+    \item \textbf{Sifat Veto Kesehatan:} 100\% dari 4.320 instansi dengan \texttt{health=not\_recom} berlabel \texttt{not\_recom}.
+    \item \textbf{Ekuivalensi Distribusi Bersyarat:} Uji berpasangan membuktikan bahwa distribusi label untuk \texttt{has\_nurs=proper} identik 100\% dengan \texttt{less\_proper}, dan \texttt{social=nonprob} identik 100\% dengan \texttt{slightly\_prob}. Temuan ini menjadi dasar pengelompokan disjungtif pada aturan \texttt{R5} dan \texttt{R6}.
+    \item \textbf{Fact Encoding:} Fungsi \texttt{encode\_dataframe\_to\_facts()} mengonversi tiap baris menjadi himpunan predikat dengan \texttt{include\_parents=False} secara default demi mitigasi bias sosial-pekerjaan.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/fig_1.png}
+    \caption{Distribusi 5 kelas asli dataset UCI Nursery dibandingkan skema 4 kelas yang disederhanakan.}
+    \label{fig:distribusi}
+\end{figure}
+
+% ==================== 4. METODE & JUSTIFIKASI ====================
+\section{Metode dan Justifikasi Pemilihan}
+Kami mengusulkan arsitektur \textbf{Hierarchical Rule-Based Expert System} yang memadukan efisiensi akuisisi aturan berbasis data dengan transparansi mesin inferensi logis mandiri.
+
+\subsection{Akuisisi Aturan Berbasis Decision Tree ID3 (Offline)}
+Untuk menghindari penyusunan aturan secara subjektif, modul \texttt{src/dt\_rule\_extraction.py} menginduksi pohon keputusan \textbf{ID3} menggunakan \textit{Entropy} dan \textit{Information Gain} (IG) pada 4 kelas target (\textit{Root Entropy} $= 1,7151$ bit; \textit{Sub-tree Entropy} pada \texttt{health != not\_recom} $= 1,1953$ bit).
+
+Kami membandingkan \textbf{Tree A} (8 atribut penuh, 32 daun dengan 24 daun memakai \texttt{parents}) melawan \textbf{Tree B} (7 atribut \textit{fairness-aware} tanpa \texttt{parents}, 32 daun dengan 0 daun memakai \texttt{parents}). Selanjutnya diterapkan tiga teknik transformasi Quinlan \cite{quinlan1987}: (1) \textit{Confidence-Threshold Pruning} ($\tau = 70\%$) yang memangkas 12 daun ambigu menjadi \texttt{undecided}; (2) \textit{Sub-tree Refactoring} membentuk 8 aturan fakta antara (\texttt{R1}--\texttt{R8}); dan (3) \textit{Condition Dropping} pada \texttt{R14} untuk menjaga total aturan tetap 15 sekaligus menciptakan skenario uji konflik alami terhadap aturan spesifik \texttt{R11}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_2.png}
+    \caption{Perbandingan \textit{Information Gain} ID3 pada Level 0 ($N=12.960$) dan sub-pohon \texttt{health != not\_recom} ($N=8.640$).}
+    \label{fig:ig}
+\end{figure}
+
+\subsection{Knowledge Base Hierarkis 2 Lapisan (\texttt{R1}--\texttt{R15})}
+Berbeda dengan aturan datar 1 lapis yang hanya mencakup $<2\%$ ruang keadaan, struktur 2 lapisan terinspirasi DEX \cite{bohanec1990} memisahkan 8 aturan Lapisan 1 (\texttt{R1}--\texttt{R8}) untuk menurunkan fakta antara (\texttt{status\_kesehatan}, \texttt{kondisi\_asuh}, \texttt{kondisi\_sosial}, \texttt{kondisi\_ekonomi}) dan 7 aturan Lapisan 2 (\texttt{R9}--\texttt{R15}) untuk menetapkan keputusan akhir. Bobot \textit{Salience} aturan Lapisan 2 ditetapkan secara objektif berbasis tingkat kemurnian (\textit{purity}) daun Decision Tree. Daftar lengkap 15 aturan disajikan pada \textbf{Lampiran A}.
+
+\subsection{Mesin Inferensi Mandiri (\texttt{src/inference\_engine.py})}
+Seluruh mesin inferensi dibangun 100\% mandiri menggunakan pustaka standar Python:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Agenda-Driven Indexed Forward Chaining ($O(N+K)$):} Terinspirasi Dowling--Gallier \cite{dowling1984} dan \textit{Alpha-Memory} Rete \cite{forgy1982}. Sistem membangun \textit{Inverted Fact-to-Rule Index} sekali di awal dan melacak \texttt{unsatisfied\_count} tiap aturan sehingga setiap fakta baru di antrean agenda hanya memeriksa aturan yang relevan.
+    \item \textbf{Naive Iterative Scan Forward Chaining ($O(R^2 \cdot P)$):} Diimplementasikan sebagai baseline pembanding yang memindai ulang seluruh aturan pada setiap siklus.
+    \item \textbf{Hierarchical Conflict Resolution:} Menggabungkan \textit{Refractoriness} (cegah pemicuan ulang), \textit{Salience} (prioritas \textit{purity}), \textit{Specificity} (jumlah klausa \texttt{AND}), \textit{Recency} (timestamp fakta terbaru), dan \textit{Rule Order} sebagai pemecah seri terakhir \cite{giarratano2005}.
+    \item \textbf{Memoized Goal-Driven Backward Chaining (Pengayaan):} Pembuktian hipotesis tunggal dari \textit{goal} ke fakta awal dengan \textit{memoization cache}, \textit{cycle guard} (\texttt{active\_goals}), dan evaluasi \textit{short-circuit}.
+    \item \textbf{Dual-Mode Explanation Facility:} Menyediakan \textbf{HOW Trace} (jejak tiap langkah, \textit{conflict set}, dan resolusi konflik) serta \textbf{WHY-NOT Diagnostics} (daftar aturan terdekat dan premis kurang saat \texttt{undecided}).
+\end{itemize}
+
+% ==================== 5. RANCANGAN EKSPERIMEN ====================
+\section{Rancangan Eksperimen}
+Untuk memenuhi ketentuan pengujian fungsional dan pembandingan metode, dirancang \textbf{7 kasus uji terstruktur} (\texttt{TC-01}--\texttt{TC-07}, melebihi syarat minimal 5 kasus) dan \textbf{4 skenario eksperimen pembanding}:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Verifikasi 7 Kasus Uji Standar:} Mencakup kasus normal (\texttt{TC-01}--\texttt{TC-03}), veto kesehatan (\texttt{TC-04}), \textbf{konflik aturan} \texttt{R11} vs \texttt{R14} (\texttt{TC-05}), \textbf{aturan tidak terpenuhi/terpangkas} (\texttt{TC-06}), dan \textbf{fakta input tidak lengkap} (\texttt{TC-07}).
+    \item \textbf{Eksperimen 1 (Efisiensi Engine):} Membandingkan \textit{Naive Iterative FC} vs \textit{Agenda-Driven Indexed FC} pada seluruh 12.960 data UCI Nursery berdasarkan total evaluasi premis, iterasi, waktu eksekusi, dan kesamaan keputusan.
+    \item \textbf{Eksperimen 2 (Resolusi Konflik \& Order-Invariance):} Membandingkan strategi \texttt{hierarchical}, \texttt{specificity\_only}, dan \texttt{rule\_ordering} pada seluruh kasus konflik dengan 5 konfigurasi urutan KB (Normal, Dibalik, dan 3 urutan acak dengan \texttt{RANDOM\_SEED=42}).
+    \item \textbf{Eksperimen 3 (Validasi Akuisisi DT):} Membandingkan Tree A vs Tree B dan sensitivitas ambang \textit{pruning} $\tau \in \{60\%, 70\%, 80\%\}$.
+    \item \textbf{Eksperimen 4 (Pengayaan FC vs BC):} Membandingkan efisiensi \textit{Indexed FC} vs \textit{Memoized Backward Chaining} pada 500 sampel acak untuk query \texttt{keputusan(spec\_prior)} dan \texttt{keputusan(not\_recom)}.
+\end{enumerate}
+
+% ==================== 6. HASIL & EVALUASI ====================
+\section{Hasil dan Evaluasi}
+
+\subsection{Kebenaran Inferensi pada 7 Kasus Uji dan Unit Tests}
+Seluruh \textbf{36 unit test} (45 subtest) pada \texttt{tests/} lulus 100\% (\texttt{pytest -v}), dan seluruh 7 kasus uji standar (\texttt{TC-01}--\texttt{TC-07}) menghasilkan keputusan, jejak Lapisan 1, status konflik, serta diagnostik \textit{WHY-NOT} yang 100\% sesuai harapan pada kedua mesin (\textit{Indexed FC} dan \textit{Naive FC}). Ringkasan jejak inferensi kasus kritis disajikan pada \textbf{Lampiran B}.
+
+\subsection{Hasil Eksperimen 1: Efisiensi Mesin Inferensi ($N=12.960$)}
+Tabel~\ref{tab:exp1} dan Gambar~\ref{fig:exp1} menunjukkan bahwa \textit{Agenda-Driven Indexed FC} menghasilkan keputusan \textbf{100,00\% identik} (12.960/12.960) dengan \textit{Naive Iterative FC}, namun memangkas jumlah evaluasi premis dari 1.006.704 menjadi hanya 152.928 (\textbf{reduksi 84,81\%}) dengan percepatan waktu eksekusi \textbf{1,35$\times$}.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan Efisiensi \textit{Naive Iterative FC} vs \textit{Agenda-Driven Indexed FC} pada 12.960 Instansi}
+\label{tab:exp1}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Mesin Inferensi} & \textbf{Total Eval. Premis} & \textbf{Rata-rata / Kasus} & \textbf{Rata-rata Iterasi} & \textbf{Total Waktu (ms)} \\
+\midrule
+Naive Iterative FC (Baseline) & 1.006.704 & 77,68 & 4,31 & 1.062,88 \\
+Agenda-Driven Indexed FC (Usulan) & \textbf{152.928} & \textbf{11,80} & 4,31 & \textbf{788,64} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figures/fig_3.png}
+    \caption{Perbandingan total evaluasi premis dan waktu eksekusi \textit{Naive FC} vs \textit{Indexed FC} pada 12.960 data.}
+    \label{fig:exp1}
+\end{figure}
+
+\subsection{Hasil Eksperimen 2: Konsistensi Resolusi Konflik (576 Kasus)}
+Sebanyak \textbf{576 instansi (4,44\%)} memicu konflik antara \texttt{R11} (\texttt{spec\_prior}, Salience 93, Specificity 3) dan \texttt{R14} (\texttt{priority}, Salience 78, Specificity 2). Seperti terlihat pada Gambar~\ref{fig:exp2}, strategi \texttt{hierarchical} dan \texttt{specificity\_only} mempertahankan \textbf{100,0\% Order-Invariance} di seluruh 5 urutan KB. Sebaliknya, \texttt{rule\_ordering} jatuh ke \textbf{0,0\% Order-Invariance} pada urutan Dibalik dan Acak \#1—mendegradasi seluruh 576 kasus darurat \texttt{spec\_prior} menjadi \texttt{priority}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/fig_4.png}
+    \caption{\textit{Order-Invariance Score} (\%) pada 576 kasus konflik di berbagai pengacakan urutan aturan.}
+    \label{fig:exp2}
+\end{figure}
+
+\subsection{Hasil Eksperimen 4: Forward Chaining vs Memoized Backward Chaining}
+Pada 500 sampel acak (\texttt{RANDOM\_SEED=42}), \textit{Memoized Backward Chaining} mencapai kesamaan hasil \textbf{100,0\%} dengan \textit{Indexed FC}, tetapi jauh lebih hemat untuk query tunggal: pada query \texttt{keputusan(spec\_prior)} membutuhkan \textbf{5,44 ms} dibanding FC \textbf{26,33 ms} (4,84$\times$ lebih cepat), dan pada query \texttt{keputusan(not\_recom)} hanya memeriksa rata-rata \textbf{2,00 aturan} dalam \textbf{3,45 ms} dibanding FC \textbf{26,37 ms} (7,64$\times$ lebih cepat).
+
+\subsection{Cakupan Aturan (\textit{Rule Coverage}) dan Profil \texttt{undecided}}
+Pada seluruh 12.960 data UCI Nursery, 15 aturan berhasil mencakup \textbf{10.368 instansi (80,00\%)} dengan distribusi: \texttt{not\_recom} = 4.320 (33,33\%), \texttt{priority} = 3.552 (27,41\%), \texttt{spec\_prior} = 2.304 (17,78\%), \texttt{recommend} = 192 (1,48\%), dan \texttt{undecided} = \textbf{2.592 (20,00\%)}.
+
+Perbandingan deskriptif (bukan validasi kebijakan resmi) pada 10.368 data tercakup menunjukkan kesesuaian sebesar \textbf{9.354 / 10.368 (90,22\%)} terhadap \texttt{label\_4class} tanpa menggunakan atribut \texttt{parents}. Sementara itu, 2.592 kasus \texttt{undecided} terdiri atas 1.440 instansi dengan \texttt{has\_nurs=improper} (864 \texttt{health=priority} + 576 \texttt{health=recommended}) serta 1.152 instansi dengan \texttt{health=recommended} dan \texttt{has\_nurs} kritis/sangat kritis yang sosialnya tidak bermasalah.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figures/fig_5.png}
+    \caption{Distribusi keputusan sistem pakar pada 12.960 data dan matriks perbandingan deskriptif pada 10.368 data tercakup.}
+    \label{fig:coverage}
+\end{figure}
+
+% ==================== 7. ANALISIS KESALAHAN & KETERBATASAN ====================
+\section{Analisis Kesalahan dan Keterbatasan}
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Fairness--Accuracy Trade-off:} Penghapusan atribut \texttt{parents} demi keadilan non-diskriminatif menjelaskan mayoritas selisih deskriptif 9,78\% (1.014/10.368 data). Contohnya pada cabang \texttt{R15} (\texttt{recommend}), kemurnian tanpa \texttt{parents} adalah 66,67\% (128/192), padahal kemurniannya mencapai 100,00\% (128/128) jika \texttt{parents != great\_pret}.
+    \item \textbf{Brittleness (Kekakuan Batas Kategori):} Sistem berbasis aturan logika tegas (\textit{crisp logic}) tidak memiliki transisi halus. Nilai tengah \texttt{has\_nurs=improper} tidak masuk kategori \texttt{darurat} maupun \texttt{memadai}, sehingga langsung memicu status \texttt{undecided} bila tidak disertai \texttt{social=problematic}.
+    \item \textbf{Ketiadaan Penalaran Probabilistik:} Aturan logika tidak memodelkan derajat ketidakpastian (\textit{posterior probability}) seperti Naive Bayes atau Bayesian Network.
+    \item \textbf{Knowledge Acquisition Bottleneck:} Meskipun terbantu oleh ID3, penambahan atribut baru secara eksponensial akan memperumit pemeliharaan basis aturan manual.
+\end{enumerate}
+
+% ==================== 8. ETIKA & PENGUNGKAPAN AI ====================
+\section{Aspek Etika dan Pengungkapan Penggunaan AI Generatif}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Status Prototipe Akademik:} Seluruh aturan \texttt{R1}--\texttt{R15} adalah prototipe pembelajaran mahasiswa dan \textbf{bukan} kebijakan resmi pemerintah/sekolah maupun validasi aturan asli dataset UCI Nursery. Sistem tidak boleh dipakai untuk seleksi peserta didik nyata.
+    \item \textbf{Mitigasi Bias \& Human-in-the-Loop:} Atribut \texttt{parents} sengaja dikecualikan agar prioritas pendidikan anak berfokus pada indikator kesejahteraan objektif. Kasus abu-abu (20,00\%) dikembalikan secara jujur sebagai \texttt{undecided} disertai \textit{WHY-NOT Diagnostics} agar ditinjau manusia.
+    \item \textbf{Pengungkapan Penggunaan AI Generatif:} Dalam pengerjaan proyek ini, asisten AI generatif dimanfaatkan secara bertanggung jawab untuk membantu perancangan struktur kode, penulisan unit test, penyusunan dokumentasi, dan pemformatan laporan LaTeX. Seluruh logika algoritme, eksperimen, hasil numerik, dan verifikasi kode telah diperiksa, dijalankan ulang, dan dipahami oleh seluruh anggota kelompok.
+\end{itemize}
+
+% ==================== 9. KESIMPULAN ====================
+\section{Kesimpulan}
+Proyek ini berhasil membangun prototipe \textit{Hierarchical Rule-Based Expert System} mandiri dalam Python untuk Topik 3 KOM1327. Kombinasi ekstraksi aturan \textbf{Decision Tree ID3} (15 aturan 2 lapisan), \textbf{Agenda-Driven Indexed Forward Chaining}, dan \textbf{Hierarchical Conflict Resolution} terbukti mencapai kebenaran deduktif 100\% pada 7 kasus uji, mereduksi evaluasi premis sebesar \textbf{84,81\%}, mencapai \textbf{100\% order-invariance} pada 576 kasus konflik, serta mencakup \textbf{80,00\%} ruang data UCI Nursery dengan tetap menjaga transparansi melalui \textit{HOW Trace}, \textit{WHY-NOT Diagnostics}, dan status \texttt{undecided}.
+
+% ==================== DAFTAR PUSTAKA ====================
+\begin{thebibliography}{9}
+\bibitem{bohanec1990} Bohanec, M., \& Rajkovi\v{c}, V. (1990). DEX: An expert system shell for decision support. \textit{Sistemica}, 1(1), 145--157.
+\bibitem{bohanec1997} Bohanec, M., \& Zupan, B. (1997). \textit{Nursery} [Dataset]. UCI Machine Learning Repository. \url{https://doi.org/10.24432/C5P88W}
+\bibitem{dowling1984} Dowling, W. F., \& Gallier, J. H. (1984). Linear-time algorithms for testing the satisfiability of propositional Horn formulae. \textit{The Journal of Logic Programming}, 1(3), 267--284.
+\bibitem{forgy1982} Forgy, C. L. (1982). Rete: A fast algorithm for the many pattern/many object pattern match problem. \textit{Artificial Intelligence}, 19(1), 17--37.
+\bibitem{giarratano2005} Giarratano, J. C., \& Riley, G. D. (2005). \textit{Expert Systems: Principles and Programming} (4th ed.). Thomson Course Technology.
+\bibitem{olave1989} Olave, M., Rajkovi\v{c}, V., \& Bohanec, M. (1989). An application for admission in public school systems. In \textit{Expert Systems in Public Administration} (pp. 145--160). Elsevier.
+\bibitem{quinlan1987} Quinlan, J. R. (1987). Generating production rules from decision trees. In \textit{Proc. 10th International Joint Conference on Artificial Intelligence (IJCAI-87)} (pp. 304--307).
+\bibitem{rudin2019} Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. \textit{Nature Machine Intelligence}, 1(5), 206--215.
+\bibitem{russell2020} Russell, S., \& Norvig, P. (2020). \textit{Artificial Intelligence: A Modern Approach} (4th ed.). Pearson.
+\end{thebibliography}
+
+% ==================== LAMPIRAN ====================
+\newpage
+\appendix
+\section{Spesifikasi Lengkap Knowledge Base (15 Aturan \texttt{R1}--\texttt{R15})}
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{ccXcc}
+\toprule
+\textbf{ID} & \textbf{Lapis} & \textbf{Aturan Logika (\texttt{IF <Premis> THEN <Konklusi>})} & \textbf{Sal.} & \textbf{Spec.} \\
+\midrule
+R1 & L1 & \texttt{IF health(not\_recom) THEN status\_kesehatan(ditolak)} & 100 & 1 \\
+R2 & L1 & \texttt{IF health(priority) THEN status\_kesehatan(prioritas\_medis)} & 85 & 1 \\
+R3 & L1 & \texttt{IF health(recommended) THEN status\_kesehatan(layak)} & 80 & 1 \\
+R4 & L1 & \texttt{IF (has\_nurs(critical) OR has\_nurs(very\_crit)) THEN kondisi\_asuh(darurat)} & 85 & 1 \\
+R5 & L1 & \texttt{IF (has\_nurs(proper) OR has\_nurs(less\_proper)) THEN kondisi\_asuh(memadai)} & 75 & 1 \\
+R6 & L1 & \texttt{IF (social(nonprob) OR social(slightly\_prob)) THEN kondisi\_sosial(stabil)} & 75 & 1 \\
+R7 & L1 & \texttt{IF housing(convenient) AND finance(convenient) THEN kondisi\_ekonomi(stabil)} & 70 & 2 \\
+R8 & L1 & \texttt{IF (housing(less\_conv) OR housing(critical) OR finance(inconv)) THEN kondisi\_ekonomi(tertekan)} & 70 & 1 \\
+\midrule
+R9 & L2 & \texttt{IF status\_kesehatan(ditolak) THEN keputusan(not\_recom)} & \textbf{100} & 1 \\
+R10 & L2 & \texttt{IF status\_kesehatan(prioritas\_medis) AND kondisi\_asuh(darurat) THEN keputusan(spec\_prior)} & \textbf{95} & 2 \\
+R11 & L2 & \texttt{IF status\_kesehatan(layak) AND kondisi\_asuh(darurat) AND social(problematic) THEN keputusan(spec\_prior)} & \textbf{93} & 3 \\
+R12 & L2 & \texttt{IF status\_kesehatan(layak) AND kondisi\_asuh(memadai) AND kondisi\_sosial(stabil) AND kondisi\_ekonomi(tertekan) THEN keputusan(priority)} & \textbf{86} & 4 \\
+R13 & L2 & \texttt{IF status\_kesehatan(prioritas\_medis) AND kondisi\_asuh(memadai) THEN keputusan(priority)} & \textbf{80} & 2 \\
+R14 & L2 & \texttt{IF status\_kesehatan(layak) AND social(problematic) THEN keputusan(priority)} & \textbf{78} & 2 \\
+R15 & L2 & \texttt{IF status\_kesehatan(layak) AND kondisi\_asuh(memadai) AND kondisi\_sosial(stabil) AND kondisi\_ekonomi(stabil) THEN keputusan(recommend)} & \textbf{70} & 4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ringkasan Jejak Inferensi (\textit{HOW Trace} \& \textit{WHY-NOT}) 7 Kasus Uji}
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{llXc}
+\toprule
+\textbf{Kode} & \textbf{Skenario} & \textbf{Jejak Aturan Terpicu / Diagnostik Utama} & \textbf{Keputusan} \\
+\midrule
+TC-01 & Normal (Rekomendasi) & \texttt{R3 $\rightarrow$ R5 $\rightarrow$ R6 $\rightarrow$ R7 $\rightarrow$ R15} & \texttt{recommend} \\
+TC-02 & Prioritas (Ekonomi) & \texttt{R3 $\rightarrow$ R5 $\rightarrow$ R6 $\rightarrow$ R8 $\rightarrow$ R12} & \texttt{priority} \\
+TC-03 & Darurat Asuh \& Medis & \texttt{R2 $\rightarrow$ R4 $\rightarrow$ R6 $\rightarrow$ R7 $\rightarrow$ R10} & \texttt{spec\_prior} \\
+TC-04 & Veto Kesehatan & \texttt{R1 $\rightarrow$ R9} (Salience 100), \texttt{R4}, \texttt{R8} & \texttt{not\_recom} \\
+TC-05 & Konflik (\texttt{R11} vs \texttt{R14}) & \texttt{R4 $\rightarrow$ R3 $\rightarrow$ R11} menang atas \texttt{R14} (Salience 93 vs 78, Spec 3 vs 2) & \texttt{spec\_prior} \\
+TC-06 & Tidak Terpenuhi & \texttt{R3, R6, R7} terpicu; \textit{WHY-NOT}: \texttt{R15} kurang \texttt{kondisi\_asuh(memadai)} & \texttt{undecided} \\
+TC-07 & Fakta Tidak Lengkap & Hanya \texttt{R8} terpicu; \textit{WHY-NOT}: \texttt{R14} kurang \texttt{status\_kesehatan(layak)} & \texttt{undecided} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}
