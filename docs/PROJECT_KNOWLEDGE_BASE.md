@@ -204,11 +204,12 @@ Aturan tidak ditulis berdasarkan intuisi semata, melainkan diekstrak secara *off
 | Dataset & Dokumentasi Data | `data/nursery.data`, `data/README_data.md` | Selesai |
 | Modul Persiapan Data & Unit Test | `src/data_prep.py`, `tests/test_data_prep.py` | Selesai |
 | Modul Decision Tree ID3 & KB (`R1`–`R15`) | `src/dt_rule_extraction.py`, `src/knowledge_base.py`, `tests/test_dt_and_kb.py` | Selesai |
+| Modul Mesin Inferensi Mandiri & Unit Test | `src/inference_engine.py`, `tests/test_inference_engine.py` | Selesai (Anggota C) |
 | Daftar Dependensi | `requirements.txt` | Selesai |
 | Rancangan & Kajian Metode | `docs/progress_report_problem_dan_metode.md` | Selesai |
 | Diagram Arsitektur | `docs/diagram_arsitektur_simple.svg` | Selesai |
 | Project Knowledge Base | `docs/PROJECT_KNOWLEDGE_BASE.md` | Selesai |
-| Notebook Implementasi Python | `notebooks/topik3_sistem_pakar.ipynb` | **Tahap 1–4A Selesai (Data Prep, Audit, Decision Tree ID3, & KB `R1`–`R15` Siap untuk Anggota C)** |
+| Notebook Implementasi Python | `notebooks/topik3_sistem_pakar.ipynb` | **Tahap 1–4B Selesai (Mesin Inferensi Mandiri & Trace 7 Kasus Uji Siap untuk Anggota D)** |
 | Proposal Ringkas (1–2 hal.) | `docs/proposal_ringkas.pdf` | **Belum** |
 | Laporan Akhir (6–10 hal.) | `docs/laporan_proyek.pdf` | **Belum** |
 | Slide Presentasi (8–12 slide) | `docs/presentasi.pptx` / `.pdf` | **Belum** |
