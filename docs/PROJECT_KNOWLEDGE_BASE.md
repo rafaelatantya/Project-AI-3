@@ -209,7 +209,7 @@ Aturan tidak ditulis berdasarkan intuisi semata, melainkan diekstrak secara *off
 | Rancangan & Kajian Metode | `docs/progress_report_problem_dan_metode.md` | Selesai |
 | Diagram Arsitektur | `docs/diagram_arsitektur_simple.svg` | Selesai |
 | Project Knowledge Base | `docs/PROJECT_KNOWLEDGE_BASE.md` | Selesai |
-| Notebook Implementasi Python | `notebooks/topik3_sistem_pakar.ipynb` | **Tahap 1–4B Selesai (Mesin Inferensi Mandiri & Trace 7 Kasus Uji Siap untuk Anggota D)** |
+| Notebook Implementasi Python | `notebooks/topik3_sistem_pakar.ipynb` | **Selesai End-to-End (Tahap 0–5: Data Prep, ID3, KB R1–R15, Mesin Inferensi, Eksperimen 1–4, & Visualisasi)** |
 | Proposal Ringkas (1–2 hal.) | `docs/proposal_ringkas.pdf` | **Belum** |
 | Laporan Akhir (6–10 hal.) | `docs/laporan_proyek.pdf` | **Belum** |
 | Slide Presentasi (8–12 slide) | `docs/presentasi.pptx` / `.pdf` | **Belum** |
