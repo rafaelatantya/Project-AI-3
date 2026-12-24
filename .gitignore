@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+docs/*
+!docs/log_kontribusi.md
+!docs/progress_report_problem_dan_metode.md
